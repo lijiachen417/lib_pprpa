@@ -1073,18 +1073,28 @@ def get_pyscf_input_mol_eri_r(
 def _write_dump_file(filename, nocc, mo_energy, Lpq, mo_dip=None):
     """Write ppRPA inputs to a file.
     see get_pyscf_input_mol_r for details about the inputs.
+    Unrestricted inputs (nocc = (nalpha, nbeta)) are saved per spin as
+    mo_energy_a/mo_energy_b and Lpq_a/Lpq_b, because the alpha and beta
+    active spaces can differ in size.
     """
     filename += ".h5" if not filename.endswith(".h5") else ""
     with h5py.File(name=filename, mode="w") as f:
         f["nocc"] = numpy.asarray(nocc)
-        f["mo_energy"] = numpy.asarray(mo_energy)
-        f["Lpq"] = numpy.asarray(Lpq)
+        if numpy.ndim(nocc) == 0:
+            f["mo_energy"] = numpy.asarray(mo_energy)
+            f["Lpq"] = numpy.asarray(Lpq)
+        else:
+            for s, spin in enumerate(("a", "b")):
+                f["mo_energy_" + spin] = numpy.asarray(mo_energy[s])
+                f["Lpq_" + spin] = numpy.asarray(Lpq[s])
         if mo_dip is not None:
             f["mo_dipole"] = numpy.asarray(mo_dip)
     print("Saved h5py file = %-s" % filename)
 
 def read_dump_file(filename: str, with_dip: bool = False):
     """Read ppRPA inputs from a file.
+    Unrestricted inputs saved per spin are returned with mo_energy and Lpq
+    as [alpha, beta] lists.
     Args:
         filename (str): name of the file to dump matrices for lib_pprpa.
         with_dip (bool, optional): whether to read dipole integrals.
@@ -1100,8 +1110,12 @@ def read_dump_file(filename: str, with_dip: bool = False):
     filename += ".h5" if not filename.endswith(".h5") else ""
     with h5py.File(name=filename, mode="r") as f:
         nocc = numpy.asarray(f["nocc"])
-        mo_energy = numpy.asarray(f["mo_energy"])
-        Lpq = numpy.asarray(f["Lpq"])
+        if "Lpq_a" in f:
+            mo_energy = [numpy.asarray(f["mo_energy_a"]), numpy.asarray(f["mo_energy_b"])]
+            Lpq = [numpy.asarray(f["Lpq_a"]), numpy.asarray(f["Lpq_b"])]
+        else:
+            mo_energy = numpy.asarray(f["mo_energy"])
+            Lpq = numpy.asarray(f["Lpq"])
         if "mo_dipole" in f.keys() and with_dip:
             mo_dip = numpy.asarray(f["mo_dipole"])
             return nocc, mo_energy, Lpq, mo_dip

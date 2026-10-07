@@ -95,10 +95,10 @@ def kernel(pprpa):
             pprpa._save_pprpa_checkpoint(conv, ntri, tri_vec, tri_vec_sig)
 
         iter += 1
-        if conv is True:
+        if conv:
             break
 
-    assert conv is True, "ppRPA Davidson algorithm is not converged!"
+    assert conv, "ppRPA Davidson algorithm is not converged!"
     print("\nppRPA Davidson converged in %d iterations, final subspace size = %d" % (
         iter, nprod))
 
@@ -720,10 +720,10 @@ def _pprpa_expand_space(
     conv_record = np.zeros(shape=[nroot], dtype=bool)
     max_residue = 0
     for i in range(nroot):
-        max_residue = max(max_residue, abs(np.max(residue[i])))
+        max_residue = max(max_residue, abs(residue[i]).max())
         conv_record[i] = True if len(
             residue[i][abs(residue[i]) > residue_thresh]) == 0 else False
-    nconv = len(conv_record[conv_record is True])
+    nconv = conv_record.sum()
     print("max residue = %.6e" % max_residue)
     if nconv == nroot:
         return True, ntri
@@ -736,7 +736,7 @@ def _pprpa_expand_space(
     # Schmidt orthogonalization
     ntri_old = ntri
     for iroot in range(nroot):
-        if conv_record[iroot] is True:
+        if conv_record[iroot]:
             continue
 
         # convert residuals
