@@ -314,7 +314,7 @@ def _analyze_pprpa_direct(
         if nelec == 'n-2':
             exci0_list.append(exci_ab[oo_dim_ab])
         else:
-            exci0_list.append(exci_ab[oo_dim_ab])
+            exci0_list.append(exci_ab[oo_dim_ab - 1])
 
     if nelec == 'n-2':
         exci0 = min(exci0_list)
